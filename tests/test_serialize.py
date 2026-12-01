@@ -60,6 +60,10 @@ class HashObjTest(unittest.TestCase):
         # Test hashing of sets
         self.assertEqual(hash_obj(set()), hash_obj(set()))
         self.assertNotEqual(hash_obj(set()), hash_obj({1, 2, 3}))
+        # Sets and dict keys of mutually non-comparable types (no `<` between them)
+        self.assertEqual(hash_obj({1, "two", None}), hash_obj({None, "two", 1}))
+        self.assertNotEqual(hash_obj({1, "two"}), hash_obj({1, "three"}))
+        self.assertEqual(hash_obj({1: "a", "b": 2}), hash_obj({"b": 2, 1: "a"}))
 
         # Test hashing of dictionaries
         self.assertEqual(hash_obj({"a": 1, "b": 2, "c": 3}), hash_obj({"a": 1, "b": 2, "c": 3}))

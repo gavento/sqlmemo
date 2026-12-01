@@ -4,6 +4,16 @@ import hashlib
 from typing import Any
 
 
+def _sorted_for_hash(items) -> list:
+    """Sort items for hashing; fall back to sorting by item hash when the items are not mutually comparable."""
+    items = list(items)
+    try:
+        return sorted(items)
+    except TypeError:
+        # E.g. `{1, "a"}` or `{None, 1}`: order by a stable per-item hash instead
+        return sorted(items, key=lambda item: hash_obj(item, sort_keys=True))
+
+
 def _hash_helper(obj: Any, hash, sort_keys: bool):
     hash.update(str(type(obj)).encode())
     if isinstance(obj, (int, float, bool, str, bytes, type(None))):
@@ -12,11 +22,11 @@ def _hash_helper(obj: Any, hash, sort_keys: bool):
         for item in obj:
             _hash_helper(item, hash, sort_keys=sort_keys)
     elif isinstance(obj, (set, frozenset)):
-        for item in sorted(obj) if sort_keys else obj:
+        for item in _sorted_for_hash(obj) if sort_keys else obj:
             _hash_helper(item, hash, sort_keys=sort_keys)
     elif isinstance(obj, dict):
         # Note: the order of items in the dictionary generaly matters
-        keys = sorted(obj.keys()) if sort_keys else obj.keys()
+        keys = _sorted_for_hash(obj.keys()) if sort_keys else obj.keys()
         for key in keys:
             _hash_helper(key, hash, sort_keys=sort_keys)
             _hash_helper(obj[key], hash, sort_keys=sort_keys)
